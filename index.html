@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Task-based talent pool demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact, a working product demo for HR leaders
+   IDEA: a job description sheet that answers back with the live market
+   PICTURE: the big live counter beside the task lines it reacts to
+   COLOUR and TYPE: white, black, concrete planes, safety yellow only on the counter; Hanken Grotesk
+   LAYOUT: tabs on top, one column of task rows, counter sticky on wide screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#f0f0ec);--mute:light-dark(#5b5b57,#a9a9a3);--plane:light-dark(#d8d8d4,#2b2b29);--soft:light-dark(#f1f1ee,#232322);--line:light-dark(#c9c9c4,#3a3a37);--hi:#ffe600;--ok:light-dark(#1f6b3a,#7fd39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:22px}h3{font-size:17px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+select,input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);width:100%}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.small{font-size:13px;color:var(--mute)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);padding:22px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between}
+.tabs{display:flex;gap:4px;margin-top:18px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <p class="small" style="margin:0 0 4px">Task-based talent pool · product demo</p>
+        <h1>See the market before you advertise</h1>
+      </div>
+      <p class="small" style="margin:0">Demo: fictional company and 20 fictional candidates</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-co" aria-selected="true" aria-controls="v-co">Company view</button>
+      <button role="tab" id="t-ca" aria-selected="false" aria-controls="v-ca">Candidate view</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.band{padding:28px 0 56px}
+.doc{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.file{display:flex;gap:14px;align-items:center}
+.ico{width:40px;height:50px;flex:none;background:var(--bg);border:1px solid var(--ink);border-radius:3px;position:relative}
+.ico::after{content:"";position:absolute;left:8px;right:8px;top:12px;height:22px;background:repeating-linear-gradient(var(--ink) 0 2px,transparent 2px 6px)}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid var(--ink)}
+.pill.open{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;margin-top:26px;align-items:start}
+.locked{margin-top:26px;padding:28px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+.req{border-top:1px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 220px 70px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.row .n small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 6px}
+label.f{display:block;font-size:13px;color:var(--mute)}
+.counter{position:sticky;top:16px;background:var(--hi);color:#111;border-radius:8px;padding:22px}
+.big{font-size:clamp(56px,9vw,88px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;transition:transform .25s}
+.big.bump{transform:scale(1.06)}
+.meter{height:10px;background:rgba(0,0,0,.15);border-radius:99px;margin:14px 0 10px;overflow:hidden}
+.meter i{display:block;height:100%;background:#111;transition:width .3s}
+.counter p{margin:6px 0 0}
+.counter button{border-color:#111;color:#111;background:transparent;margin-top:14px;width:100%}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.counter{position:static;order:-1}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 64px}.row select{grid-column:1/-1}.row .n{grid-row:1;grid-column:2}.filters{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="v-co" class="band" role="tabpanel">
+  <div class="wrap">
+    <div class="doc">
+      <div class="file">
+        <div class="ico" aria-hidden="true"></div>
+        <div>
+          <strong>HR_Controller_job_description.docx</strong>
+          <div class="small">Uploaded as is · 9 task lines read from your own document · HR Controller, Budapest</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <span id="status" class="pill">Not advertised · pool collecting</span>
+        <button id="activate" class="pri">Activate as open position</button>
+      </div>
+    </div>
+
+    <div id="locked" class="locked">
+      <h3>Your pool opens when you activate the position</h3>
+      <p class="small" style="margin:6px 0 0">Until then, candidates see this role anonymously and mark their experience line by line.</p>
+    </div>
+
+    <div id="work" class="grid hide">
+      <section>
+        <h2>Set your expectations line by line</h2>
+        <p class="small" style="margin:6px 0 16px">Pick the minimum level for each task. The number on the right shows how many pool members meet that line on its own.</p>
+        <div class="req" id="req"></div>
+        <div class="filters">
+          <label class="f">City<select id="fCity"></select></label>
+          <label class="f">Salary budget (gross / month)<select id="fSal"></select></label>
+          <label class="f">Company size where the work was done<select id="fSize"></select></label>
+        </div>
+        <p class="small" style="margin:0">Company size applies to the task lines you set a minimum for.</p>
+      </section>
+      <aside class="counter" aria-live="polite">
+        <div class="big" id="big">20</div>
+        <strong id="of">of 20 candidates meet all your expectations</strong>
+        <div class="meter"><i id="bar" style="width:100%"></i></div>
+        <p id="hint">Start by setting a minimum level on one task line.</p>
+        <button id="reset">Reset expectations</button>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<style>
+.pool{margin-top:40px;border-top:1px solid var(--ink);padding-top:22px}
+.ph{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:baseline}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:16px}
+.card{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--bg)}
+.card.sl{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.card .meta{font-size:14px;color:var(--mute);margin:4px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;background:var(--plane);border-radius:4px;padding:2px 8px}
+.acts{display:flex;gap:8px;margin-top:14px}
+.acts button{flex:1;padding:0 10px;font-size:15px}
+table.prof{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+table.prof td{border-top:1px solid var(--line);padding:6px 0;vertical-align:top}
+table.prof td+td{text-align:right;white-space:nowrap;padding-left:8px}
+.empty{padding:26px;border:1px dashed var(--line);border-radius:8px;text-align:center;margin-top:16px}
+</style>
+<div class="wrap">
+  <section id="pool" class="pool hide" aria-labelledby="poolh">
+    <div class="ph">
+      <h2 id="poolh">Your pool</h2>
+      <span class="small" id="slc">Shortlist: 0</span>
+    </div>
+    <p class="small" style="margin:4px 0 0">Anonymous until you invite someone. Shown: candidates who meet all your current expectations.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+</div>
+
+<style>
+.job{border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.jh{background:var(--soft);padding:18px;border-bottom:1px solid var(--line)}
+.jh .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) 220px 150px;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+.crow.head{font-size:13px;color:var(--mute);padding-block:8px}
+.me{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:18px}
+.sub{padding:0 18px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.done{margin-top:18px;padding:18px;border-radius:8px;background:var(--soft);border-left:4px solid var(--ok)}
+@media(max-width:600px){.crow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.crow>span{grid-column:1/-1}.crow.head{display:none}.me{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="v-ca" class="band hide" role="tabpanel">
+  <div class="wrap">
+    <div class="job">
+      <div class="jh">
+        <span class="pill" id="castat">Not advertised yet · join the pool without competition</span>
+        <h2 style="margin-top:12px">HR Controller</h2>
+        <div class="tags">
+          <span class="chip">Company: anonymous</span>
+          <span class="chip">Manufacturing</span>
+          <span class="chip">1000+ employees</span>
+          <span class="chip">Central Hungary</span>
+        </div>
+      </div>
+      <div class="crow head"><span>Task from the company's own job description</span><span>Your experience</span><span>Company size</span></div>
+      <div id="crows"></div>
+      <div class="me">
+        <label class="f">Your city<select id="cCity"></select></label>
+        <label class="f">Expected salary (gross / month, HUF)<input id="cSal" type="number" inputmode="numeric" min="0" step="10000" value="800000"></label>
+      </div>
+      <div class="sub">
+        <button id="join" class="pri">Join the pool for this role</button>
+        <span class="small">Your profile grows with every job description you mark.</span>
+      </div>
+    </div>
+    <div id="done" class="done hide" role="status"></div>
+  </div>
+</main>
+
+<script>
+{
+//<logic>
+const TASKS=["Prepare the annual personnel cost budget for the Hungarian entities","Plan and report headcount and FTE by cost centre","Run monthly variance analysis and rolling forecasts (actual vs budget)","Build and maintain HR dashboards and KPI reports in Power BI","Keep HR master data and cost-centre data accurate in the HRIS","Support payroll exports and month-end accruals with Finance","Prepare business cases for HR initiatives (headcount changes, pay programmes)","Deliver group and statutory HR reporting to headquarters and authorities","Improve HR controlling processes and planning tools"];
+const LEVELS=["Never heard of it","Studied it","Saw others do it","Did it with someone","My sole responsibility","Trained others in it","Recognised for it"];
+const SIZES=["<50","50–249","250–999","1000+"];
+const CITIES=["Budapest","Debrecen","Győr","Szeged","Székesfehérvár"];
+const SALS=[600000,700000,800000,900000,1000000,1200000];
+const POOL=[{"id":1,"city":"Budapest","salary":1150000,"years":9,"lv":[5,5,5,4,4,3,4,5,4],"sz":[3,3,3,3,3,3,3,3,3]},{"id":2,"city":"Budapest","salary":980000,"years":7,"lv":[4,5,4,6,4,3,3,4,3],"sz":[3,3,3,3,3,2,2,3,2]},{"id":3,"city":"Budapest","salary":890000,"years":5,"lv":[4,4,4,4,3,4,2,3,3],"sz":[2,2,2,2,2,2,null,2,2]},{"id":4,"city":"Budapest","salary":760000,"years":4,"lv":[4,4,3,5,4,2,1,3,4],"sz":[2,2,2,2,2,null,null,2,2]},{"id":5,"city":"Budapest","salary":650000,"years":2,"lv":[3,4,3,4,4,3,1,2,2],"sz":[3,3,3,3,3,3,null,null,null]},{"id":6,"city":"Budapest","salary":620000,"years":1,"lv":[2,3,2,4,3,2,0,2,1],"sz":[null,3,null,3,3,null,null,null,null]},{"id":7,"city":"Budapest","salary":1300000,"years":12,"lv":[6,5,5,3,4,4,6,5,5],"sz":[3,3,3,3,3,3,3,3,3]},{"id":8,"city":"Budapest","salary":720000,"years":3,"lv":[3,3,3,3,3,4,2,3,2],"sz":[1,1,1,1,1,1,null,1,null]},{"id":9,"city":"Budapest","salary":840000,"years":6,"lv":[4,4,2,4,4,5,3,4,3],"sz":[1,1,null,1,1,1,1,1,1]},{"id":10,"city":"Szeged","salary":860000,"years":6,"lv":[5,4,4,4,4,3,3,4,4],"sz":[2,2,2,2,2,2,2,2,2]},{"id":11,"city":"Szeged","salary":780000,"years":4,"lv":[4,4,5,3,3,4,3,3,3],"sz":[3,3,3,3,3,3,3,3,3]},{"id":12,"city":"Szeged","salary":600000,"years":2,"lv":[3,3,3,4,3,2,1,2,2],"sz":[1,1,1,1,1,null,null,null,null]},{"id":13,"city":"Győr","salary":950000,"years":8,"lv":[5,5,4,4,4,4,4,5,4],"sz":[3,3,3,3,3,3,3,3,3]},{"id":14,"city":"Győr","salary":700000,"years":3,"lv":[4,3,3,3,4,4,2,3,2],"sz":[3,3,3,3,3,3,null,3,null]},{"id":15,"city":"Győr","salary":640000,"years":2,"lv":[2,3,3,4,4,3,1,2,3],"sz":[null,2,2,2,2,2,null,null,2]},{"id":16,"city":"Debrecen","salary":820000,"years":6,"lv":[4,4,4,3,4,4,3,4,4],"sz":[2,2,2,2,2,2,2,2,2]},{"id":17,"city":"Debrecen","salary":690000,"years":3,"lv":[4,3,3,4,3,3,2,2,3],"sz":[1,1,1,1,1,1,null,null,1]},{"id":18,"city":"Debrecen","salary":580000,"years":1,"lv":[1,2,1,3,3,2,0,1,1],"sz":[null,null,null,1,1,null,null,null,null]},{"id":19,"city":"Székesfehérvár","salary":900000,"years":7,"lv":[5,4,5,4,3,3,4,4,5],"sz":[3,3,3,3,3,3,3,3,3]},{"id":20,"city":"Székesfehérvár","salary":680000,"years":2,"lv":[3,3,2,3,3,3,1,2,2],"sz":[2,2,null,2,2,2,null,null,null]}];
+// req: array of 9 min levels (0 = no requirement); city: "" = any; maxSal: 0 = any; minSize: 0 = any
+function lineOk(c,i,min,minSize){return c.lv[i]>=min&&(minSize===0||(c.sz[i]!==null&&c.sz[i]>=minSize))}
+function match(c,s){
+  if(s.city&&c.city!==s.city)return false;
+  if(s.maxSal&&c.salary>s.maxSal)return false;
+  for(let i=0;i<s.req.length;i++){if(s.req[i]>0&&!lineOk(c,i,s.req[i],s.minSize))return false}
+  return true;
+}
+//</logic>
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("en-US")+" HUF";
+const st={req:TASKS.map(()=>0),city:"",maxSal:0,minSize:0,active:false,shortlist:new Set(),open:new Set()};
+
+$("req").innerHTML=TASKS.map((t,i)=>`<div class="row"><span>${t}</span><select id="r${i}" aria-label="Minimum level: ${t}"><option value="0">No minimum</option>${LEVELS.slice(1).map((l,k)=>`<option value="${k+1}">At least: ${l}</option>`).join("")}</select><span class="n" id="n${i}"></span></div>`).join("");
+$("fCity").innerHTML=`<option value="">Any city</option>`+CITIES.map(c=>`<option>${c}</option>`).join("");
+$("fSal").innerHTML=`<option value="0">Any salary</option>`+SALS.map(s=>`<option value="${s}">Up to ${fmt(s)}</option>`).join("");
+$("fSize").innerHTML=`<option value="0">Any size</option><option value="1">50+ employees</option><option value="2">250+ employees</option><option value="3">1000+ employees</option>`;
+
+function render(){
+  const hits=POOL.filter(c=>match(c,st));
+  const big=$("big");big.textContent=hits.length;big.classList.add("bump");setTimeout(()=>big.classList.remove("bump"),200);
+  $("of").textContent=`of ${POOL.length} candidates meet all your expectations`;
+  $("bar").style.width=(POOL.length?hits.length/POOL.length*100:0)+"%";
+  TASKS.forEach((t,i)=>{const m=st.req[i];const n=m?POOL.filter(c=>lineOk(c,i,m,st.minSize)).length:POOL.length;$("n"+i).innerHTML=`${n}<small>on this line</small>`});
+  const anyReq=st.req.some(v=>v>0)||st.city||st.maxSal;
+  $("hint").textContent=hits.length===0?"No one in the market meets all of this. Lower a level, widen the city or raise the salary budget.":hits.length<=3&&anyReq?"A very small market. Check which line or filter cuts the most.":anyReq?"Adjust any line and watch the market change.":"Start by setting a minimum level on one task line.";
+  $("cards").innerHTML=hits.length?hits.map(card).join(""):`<div class="empty">No candidates meet all your current expectations.</div>`;
+  $("slc").textContent="Shortlist: "+st.shortlist.size;
+}
+function card(c){
+  const no=String(c.id).padStart(2,"0");
+  const top=c.lv.map((l,i)=>[l,i]).filter(x=>x[0]>=4).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>`<span class="chip">${TASKS[x[1]].split(" ").slice(0,3).join(" ")}…</span>`).join("");
+  const sl=st.shortlist.has(c.id),op=st.open.has(c.id);
+  const prof=op?`<table class="prof">${TASKS.map((t,i)=>`<tr><td>${t}</td><td>${LEVELS[c.lv[i]]}${c.sz[i]!==null?" · "+SIZES[c.sz[i]]:""}</td></tr>`).join("")}</table>`:"";
+  return `<article class="card${sl?" sl":""}"><h3>Candidate ${no}</h3><div class="meta">${c.city} · ${c.years?c.years+" yrs":"new member"} · expects ${fmt(c.salary)}</div><div class="chips">${top||'<span class="chip">No line at sole-responsibility level yet</span>'}</div>${prof}<div class="acts"><button data-p="${c.id}" aria-expanded="${op}">${op?"Hide profile":"View profile"}</button><button data-s="${c.id}" class="${sl?"pri":""}">${sl?"On shortlist":"Add to shortlist"}</button></div></article>`;
+}
+TASKS.forEach((t,i)=>$("r"+i).addEventListener("change",e=>{st.req[i]=+e.target.value;render()}));
+$("fCity").addEventListener("change",e=>{st.city=e.target.value;render()});
+$("fSal").addEventListener("change",e=>{st.maxSal=+e.target.value;render()});
+$("fSize").addEventListener("change",e=>{st.minSize=+e.target.value;render()});
+$("reset").addEventListener("click",()=>{st.req=TASKS.map(()=>0);st.city="";st.maxSal=0;st.minSize=0;TASKS.forEach((t,i)=>$("r"+i).value="0");["fCity","fSal","fSize"].forEach(id=>$(id).value=id==="fCity"?"":"0");render()});
+$("cards").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.p){const id=+b.dataset.p;st.open.has(id)?st.open.delete(id):st.open.add(id)}if(b.dataset.s){const id=+b.dataset.s;st.shortlist.has(id)?st.shortlist.delete(id):st.shortlist.add(id)}render()});
+$("activate").addEventListener("click",()=>{st.active=!st.active;$("status").textContent=st.active?"Open position · pool visible":"Not advertised · pool collecting";$("status").classList.toggle("open",st.active);$("activate").textContent=st.active?"Back to not advertised":"Activate as open position";$("castat").textContent=st.active?"Open position · advertised now":"Not advertised yet · join the pool without competition";["work","pool"].forEach(id=>$(id).classList.toggle("hide",!st.active));$("locked").classList.toggle("hide",st.active);render()});
+
+$("crows").innerHTML=TASKS.map((t,i)=>`<div class="crow"><span>${t}</span><select id="cl${i}" aria-label="Your experience: ${t}">${LEVELS.map((l,k)=>`<option value="${k}">${l}</option>`).join("")}</select><select id="cs${i}" aria-label="Company size: ${t}" disabled><option value="">Size: n/a</option>${SIZES.map((s,k)=>`<option value="${k}">${s} employees</option>`).join("")}</select></div>`).join("");
+$("cCity").innerHTML=CITIES.map(c=>`<option>${c}</option>`).join("");
+TASKS.forEach((t,i)=>$("cl"+i).addEventListener("change",e=>{const s=$("cs"+i),on=+e.target.value>=3;s.disabled=!on;if(on&&s.value==="")s.value="2";if(!on)s.value=""}));
+let mine=null;
+$("join").addEventListener("click",()=>{
+  const lv=TASKS.map((t,i)=>+$("cl"+i).value);
+  const sz=TASKS.map((t,i)=>lv[i]>=3?+$("cs"+i).value:null);
+  const sal=Math.max(0,Math.round(+$("cSal").value||0));
+  const marked=lv.filter(v=>v>0).length;
+  if(!marked){$("done").classList.remove("hide");$("done").textContent="Mark at least one task line before joining.";return}
+  const me={id:mine?mine.id:POOL.length+1,city:$("cCity").value,salary:sal,years:0,lv,sz};
+  if(mine){Object.assign(mine,me)}else{POOL.push(me);mine=me}
+  $("done").classList.remove("hide");
+  $("done").textContent=`You are in the pool as Candidate ${String(me.id).padStart(2,"0")}. ${marked} task lines were added to your profile. The company sees you anonymously; switch to the company view to see the pool change.`;
+  render();
+});
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{const co=b.id==="t-co";$("t-co").setAttribute("aria-selected",co);$("t-ca").setAttribute("aria-selected",!co);$("v-co").classList.toggle("hide",!co);$("v-ca").classList.toggle("hide",co);$("pool").parentElement.classList.toggle("hide",!co)}));
+render();
+}
+</script>
+</body>
+</html>
